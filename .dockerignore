@@ -1,0 +1,12 @@
+.git
+.idea
+.mvn/wrapper/maven-wrapper.jar
+**/target/
+**/node_modules/
+**/.DS_Store
+*.log
+*.iml
+docker-compose.yml
+**/Dockerfile
+README.md
+HELP.md
