@@ -37,7 +37,7 @@ class UserServiceTest {
         userService = new UserService(userRepository, passwordEncoder, jwtService, auditService);
     }
 
-    // --- Register Tests ---
+    // Register
 
     @Test
     void register_shouldCreateUserAndReturnToken() {
@@ -83,7 +83,7 @@ class UserServiceTest {
         verify(userRepository, never()).save(any());
     }
 
-    // --- Login Tests ---
+    // Login
 
     @Test
     void login_shouldReturnTokenForValidCredentials() {
@@ -124,7 +124,7 @@ class UserServiceTest {
                 .hasMessage("Invalid credentials");
     }
 
-    // --- GetProfile Tests ---
+    // GetProfile
 
     @Test
     void getProfile_shouldReturnUserResponse() {
@@ -148,7 +148,7 @@ class UserServiceTest {
                 .hasMessage("User not found");
     }
 
-    // --- GetAllUsers Tests ---
+    // GetAllUsers
 
     @Test
     void getAllUsers_shouldReturnAllActiveUsers() {
@@ -174,7 +174,7 @@ class UserServiceTest {
         assertThat(result).isEmpty();
     }
 
-    // --- DeactivateUser Tests ---
+    // DeactivateUser
 
     @Test
     void deactivateUser_shouldSetActiveToFalse() {
@@ -197,7 +197,7 @@ class UserServiceTest {
                 .hasMessage("User not found");
     }
 
-    // --- Helper ---
+    // Helper
 
     private User createTestUser(Long id, String email, String password, String name, Role role) {
         var user = new User(email, password, name, role);

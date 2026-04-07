@@ -1,8 +1,8 @@
 # Stream Platform
 
-Mikroservis mimarisine dayalı bir video streaming platformu.
+A microservices-based video streaming platform.
 
-## Mimari
+## Architecture
 
 ```
                     ┌──────────────┐
@@ -23,52 +23,52 @@ Mikroservis mimarisine dayalı bir video streaming platformu.
      └─────────────────┘     └────────────────────┘
 ```
 
-## Modüller
+## Modules
 
-| Modül | Dil | Port | Açıklama |
-|-------|-----|------|----------|
-| **common** | Java 21 | - | Ortak entity, repository ve servisler (audit) |
-| **user-service** | Java 21 | 8081 | Kullanıcı yönetimi, JWT auth, rol bazlı erişim |
-| **api-gateway** | Java 21 | 8080 | API yönlendirme katmanı |
-| **movie-service** | Go 1.23 | 50051 | Video yükleme, FFmpeg transkoding, HLS streaming |
+| Module | Language | Port | Description |
+|--------|----------|------|-------------|
+| **common** | Java 21 | - | Shared entities, repositories and services (audit) |
+| **user-service** | Java 21 | 8081 | User management, JWT auth, role-based access control |
+| **api-gateway** | Java 21 | 8080 | API routing layer |
+| **movie-service** | Go 1.23 | 50051 | Video upload, FFmpeg transcoding, HLS streaming |
 
-## Teknoloji Stack
+## Tech Stack
 
 - **Java 21** + Spring Boot 4.0.5
 - **Go 1.23** + gRPC
-- **Veritabanı:** PostgreSQL 17, JPA/Hibernate
-- **Kimlik Doğrulama:** JWT (jjwt 0.12.6)
-- **Güvenlik:** Spring Security, BCrypt
-- **Nesne Depolama:** MinIO
-- **Video İşleme:** FFmpeg (360p, 480p, 720p, 1080p, 4K)
-- **Konteyner:** Docker, Docker Compose
+- **Database:** PostgreSQL 17, JPA/Hibernate
+- **Authentication:** JWT (jjwt 0.12.6)
+- **Security:** Spring Security, BCrypt
+- **Object Storage:** MinIO
+- **Video Processing:** FFmpeg (360p, 480p, 720p, 1080p, 4K)
+- **Containerization:** Docker, Docker Compose
 
-## Ön Gereksinimler
+## Prerequisites
 
 - Java 21+
 - Maven 3.9+
-- Go 1.23+ (movie-service için)
+- Go 1.23+ (for movie-service)
 - Docker & Docker Compose
-- FFmpeg (movie-service local çalıştırma için)
+- FFmpeg (for running movie-service locally)
 
-## Hızlı Başlangıç
+## Quick Start
 
-### Docker Compose ile (Önerilen)
+### With Docker Compose (Recommended)
 
 ```bash
 docker compose up --build
 ```
 
-Bu komut tüm servisleri ayağa kaldırır:
+This starts all services:
 - API Gateway: http://localhost:8080
 - User Service: http://localhost:8081
 - MinIO Console: http://localhost:9001 (minioadmin/minioadmin)
 - Movie Service (gRPC): localhost:50051
 
-### Local Geliştirme
+### Local Development
 
 ```bash
-# Java servislerini derle
+# Build Java services
 ./mvnw clean install
 
 # User Service
@@ -85,99 +85,99 @@ cd movie-service && go run cmd/server/main.go
 
 ### Auth (`/api/auth`)
 
-| Method | Path | Açıklama | Auth |
-|--------|------|----------|------|
-| POST | `/api/auth/register` | Yeni kullanıcı kaydı | Yok |
-| POST | `/api/auth/login` | Giriş yapma | Yok |
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| POST | `/api/auth/register` | Register a new user | None |
+| POST | `/api/auth/login` | Login | None |
 
 ### Users (`/api/users`)
 
-| Method | Path | Açıklama | Auth |
-|--------|------|----------|------|
-| GET | `/api/users/me` | Profil bilgileri | JWT |
-| GET | `/api/users` | Tüm kullanıcılar | ADMIN |
-| DELETE | `/api/users/{id}` | Kullanıcı deaktif etme | ADMIN |
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| GET | `/api/users/me` | Get current user profile | JWT |
+| GET | `/api/users` | List all users | ADMIN |
+| DELETE | `/api/users/{id}` | Deactivate a user | ADMIN |
 
 ### Movie Service (gRPC)
 
-| RPC | Açıklama |
-|-----|----------|
-| `CreateMovie` | Film metadata oluştur |
-| `GetMovie` | Film bilgisi getir |
-| `ListMovies` | Film listesi |
-| `UploadVideo` | Video yükle (streaming) |
-| `GetStreamURL` | HLS stream URL al |
+| RPC | Description |
+|-----|-------------|
+| `CreateMovie` | Create movie metadata |
+| `GetMovie` | Get movie details |
+| `ListMovies` | List movies |
+| `UploadVideo` | Upload video (streaming) |
+| `GetStreamURL` | Get HLS stream URL |
 
-## API Kullanım Örnekleri
+## API Usage Examples
 
 ```bash
-# Kayıt
+# Register
 curl -X POST http://localhost:8081/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email":"user@test.com","password":"123456","name":"Test User"}'
 
-# Giriş
+# Login
 curl -X POST http://localhost:8081/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"user@test.com","password":"123456"}'
 
-# Profil (JWT token ile)
+# Profile (with JWT token)
 curl http://localhost:8081/api/users/me \
   -H "Authorization: Bearer <TOKEN>"
 ```
 
-## Proje Yapısı
+## Project Structure
 
 ```
 stream-platform/
-├── common/                     # Ortak kütüphane
+├── common/                     # Shared library
 │   └── src/main/java/com/opcd/common/
 │       ├── entity/             # AuditHistory
 │       ├── repository/         # AuditHistoryRepository
 │       └── service/            # AuditService
-├── user-service/               # Kullanıcı servisi
+├── user-service/               # User service
 │   └── src/main/java/com/opcd/user/
 │       ├── config/             # Security, JWT filter, properties
-│       ├── controller/         # Auth, User REST controller
-│       ├── dto/                # Request/Response DTO'lar
+│       ├── controller/         # Auth, User REST controllers
+│       ├── dto/                # Request/Response DTOs
 │       ├── entity/             # User, Role
 │       ├── repository/         # UserRepository
 │       └── service/            # UserService, JwtService
 ├── api-gateway/                # API Gateway
 │   └── src/main/java/com/opcd/gateway/
-├── movie-service/              # Video servisi (Go)
-│   ├── cmd/server/             # Giriş noktası
-│   ├── config/                 # Konfigürasyon
+├── movie-service/              # Video service (Go)
+│   ├── cmd/server/             # Entry point
+│   ├── config/                 # Configuration
 │   ├── internal/
 │   │   ├── handler/            # gRPC handler
 │   │   ├── model/              # Movie model
 │   │   ├── repository/         # MinIO + in-memory repo
 │   │   └── service/            # Movie service, transcoder
-│   └── proto/                  # Protobuf tanımları
+│   └── proto/                  # Protobuf definitions
 ├── docker-compose.yml
 └── pom.xml                     # Parent POM
 ```
 
-## Testler
+## Tests
 
 ```bash
-# Tüm testleri çalıştır
+# Run all tests
 ./mvnw test
 
-# Sadece user-service testleri
+# Run only user-service tests
 ./mvnw test -pl user-service
 ```
 
-## Loglama
+## Logging
 
-Proje Logback kullanmaktadır. Her servisin `src/main/resources/logback-spring.xml` dosyasında yapılandırması bulunur.
+The project uses Logback. Each service has its configuration in `src/main/resources/logback-spring.xml`.
 
-- **Console çıktısı:** Renkli, pattern formatında
-- **Dosya çıktısı:** `logs/` dizininde, günlük rolling ile
-- **Profil desteği:** `docker` profilinde sadece console, varsayılanda console + dosya
-- **Log seviyeleri:** Servis kodları DEBUG, framework INFO
+- **Console output:** Colored, pattern-formatted
+- **File output:** Rolling daily logs in `logs/` directory
+- **Profile support:** Console-only in `docker` profile, console + file by default
+- **Log levels:** Application code at DEBUG, framework at INFO
 
-## Geliştirme Araçları
+## Development Tools
 
 - **PostgreSQL:** localhost:5432 (userdb, postgres/postgres)
 - **MinIO Console:** http://localhost:9001
