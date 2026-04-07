@@ -26,7 +26,6 @@ func NewTranscoder(ffmpegPath string, minioRepo *repository.MinioRepository, mov
 	}
 }
 
-// TranscodeAsync starts transcoding in a goroutine: splits video into 5 qualities + HLS segments
 func (t *Transcoder) TranscodeAsync(movieID, inputPath string) {
 	go func() {
 		t.movieRepo.UpdateStatus(movieID, "processing")
@@ -51,8 +50,7 @@ func (t *Transcoder) transcode(movieID, inputPath string) error {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	var masterPlaylist string
-	masterPlaylist = "#EXTM3U\n#EXT-X-VERSION:3\n"
+	masterPlaylist := "#EXTM3U\n#EXT-X-VERSION:3\n"
 
 	for _, q := range model.Qualities {
 		log.Printf("[%s] transcoding %s...", movieID, q.Name)
@@ -98,7 +96,6 @@ func (t *Transcoder) transcode(movieID, inputPath string) error {
 			bandwidth, q.Width, q.Height, q.Name)
 	}
 
-	// Upload master playlist
 	masterPath := filepath.Join(tmpDir, "master.m3u8")
 	if err := os.WriteFile(masterPath, []byte(masterPlaylist), 0644); err != nil {
 		return err

@@ -16,7 +16,6 @@ import (
 func main() {
 	cfg := config.Load()
 
-	// MinIO repository
 	minioRepo, err := repository.NewMinioRepository(cfg)
 	if err != nil {
 		log.Fatalf("failed to connect to MinIO: %v", err)
@@ -25,17 +24,10 @@ func main() {
 
 	// Movie repository (in-memory)
 	movieRepo := repository.NewMovieRepository()
-
-	// Transcoder
 	transcoder := service.NewTranscoder(cfg.FFmpegPath, minioRepo, movieRepo)
-
-	// Movie service
 	movieService := service.NewMovieService(movieRepo, minioRepo, transcoder)
-
-	// gRPC handler
 	grpcHandler := handler.NewGRPCHandler(movieService)
 
-	// Start gRPC server
 	lis, err := net.Listen("tcp", cfg.GRPCPort)
 	if err != nil {
 		log.Fatalf("failed to listen: %v", err)

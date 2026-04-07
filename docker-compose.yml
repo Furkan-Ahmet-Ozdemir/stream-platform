@@ -43,13 +43,13 @@ services:
       - "8081:8081"
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/userdb
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: userdb
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
     depends_on:
       postgres:
-        condition: service_healthy
-      minio:
         condition: service_healthy
     restart: unless-stopped
 

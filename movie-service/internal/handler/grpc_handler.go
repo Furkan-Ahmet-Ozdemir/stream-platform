@@ -65,7 +65,6 @@ func (h *GRPCHandler) ListMovies(ctx context.Context, req *pb.ListMoviesRequest)
 }
 
 func (h *GRPCHandler) UploadVideo(stream pb.MovieService_UploadVideoServer) error {
-	// First message must contain metadata
 	firstMsg, err := stream.Recv()
 	if err != nil {
 		return fmt.Errorf("failed to receive metadata: %w", err)
@@ -77,7 +76,6 @@ func (h *GRPCHandler) UploadVideo(stream pb.MovieService_UploadVideoServer) erro
 	}
 	movieID := meta.MovieId
 
-	// Read remaining chunks into buffer
 	var buf bytes.Buffer
 	for {
 		msg, err := stream.Recv()
@@ -93,7 +91,6 @@ func (h *GRPCHandler) UploadVideo(stream pb.MovieService_UploadVideoServer) erro
 		}
 	}
 
-	// Start transcoding
 	if err := h.movieService.UploadAndTranscode(movieID, &buf); err != nil {
 		return err
 	}
@@ -101,7 +98,7 @@ func (h *GRPCHandler) UploadVideo(stream pb.MovieService_UploadVideoServer) erro
 	return stream.SendAndClose(&pb.UploadVideoResponse{
 		MovieId: movieID,
 		Status:  "processing",
-		Message: "Video upload complete. Transcoding started for 5 qualities: 360p, 480p, 720p, 1080p, 4k",
+		Message: "Video upload complete. Transcoding started.",
 	})
 }
 

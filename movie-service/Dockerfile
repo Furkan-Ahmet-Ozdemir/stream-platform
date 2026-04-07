@@ -26,6 +26,6 @@ USER appuser
 EXPOSE 50051
 
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
-    CMD ["true"]
+    CMD nc -z localhost 50051 || exit 1
 
 ENTRYPOINT ["./movie-service"]

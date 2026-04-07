@@ -4,3 +4,12 @@ server:
 spring:
   application:
     name: api-gateway
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
