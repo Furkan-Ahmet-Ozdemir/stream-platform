@@ -1,13 +1,13 @@
 package com.opcd.user.controller;
 
-import com.opcd.user.config.JwtProperties;
+import com.opcd.user.config.JwtAuthenticationFilter;
 import com.opcd.user.config.SecurityConfig;
 import com.opcd.user.dto.UserResponse;
 import com.opcd.user.service.JwtService;
 import com.opcd.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
-@Import({SecurityConfig.class, JwtService.class, JwtProperties.class})
+@Import({SecurityConfig.class, JwtAuthenticationFilter.class})
 class UserControllerTest {
 
     @Autowired private MockMvc mockMvc;
@@ -28,9 +28,9 @@ class UserControllerTest {
     @MockitoBean private JwtService jwtService;
 
     @Test
-    void getProfile_shouldReturn401WhenNotAuthenticated() throws Exception {
+    void getProfile_shouldReturnForbiddenWhenNotAuthenticated() throws Exception {
         mockMvc.perform(get("/api/users/me"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test

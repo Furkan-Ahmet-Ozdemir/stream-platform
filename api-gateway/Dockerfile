@@ -11,12 +11,11 @@ COPY .mvn /workspace/.mvn
 COPY mvnw /workspace/mvnw
 RUN chmod +x mvnw
 
-RUN ./mvnw dependency:go-offline -pl common,api-gateway -am -q
+RUN ./mvnw dependency:go-offline -pl api-gateway -am -q
 
-COPY common/src /workspace/common/src
 COPY api-gateway/src /workspace/api-gateway/src
 
-RUN ./mvnw package -pl common,api-gateway -am -DskipTests -q \
+RUN ./mvnw package -pl api-gateway -am -DskipTests -q \
     && mv api-gateway/target/*.jar app.jar \
     && java -Djarmode=tools -jar app.jar extract --layers --destination extracted
 
