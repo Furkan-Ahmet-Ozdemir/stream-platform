@@ -16,7 +16,8 @@ class JwtServiceTest {
     void setUp() {
         var properties = new JwtProperties(
                 "test-secret-key-that-is-at-least-256-bits-long-for-hmac-sha-testing",
-                3600000 // 1 hour
+                900000,   // 15 min access token
+                604800000 // 7 days refresh token
         );
         jwtService = new JwtService(properties);
     }
@@ -61,7 +62,6 @@ class JwtServiceTest {
         var user = createUser(1L, "test@mail.com", Role.USER);
         var token = jwtService.generateToken(user);
 
-        // Tamper with the token
         var tampered = token.substring(0, token.length() - 5) + "XXXXX";
 
         assertThat(jwtService.isValid(tampered)).isFalse();
@@ -71,7 +71,8 @@ class JwtServiceTest {
     void isValid_shouldReturnFalseForExpiredToken() {
         var properties = new JwtProperties(
                 "test-secret-key-that-is-at-least-256-bits-long-for-hmac-sha-testing",
-                -1000 // Already expired
+                -1000, // Already expired
+                604800000
         );
         var expiredJwtService = new JwtService(properties);
         var user = createUser(1L, "test@mail.com", Role.USER);
@@ -85,7 +86,8 @@ class JwtServiceTest {
     void tokenFromDifferentSecret_shouldBeInvalid() {
         var otherProperties = new JwtProperties(
                 "another-secret-key-that-is-at-least-256-bits-long-for-hmac-sha-other",
-                3600000
+                900000,
+                604800000
         );
         var otherJwtService = new JwtService(otherProperties);
         var user = createUser(1L, "test@mail.com", Role.USER);
@@ -93,6 +95,18 @@ class JwtServiceTest {
         var token = otherJwtService.generateToken(user);
 
         assertThat(jwtService.isValid(token)).isFalse();
+    }
+
+    @Test
+    void generateRefreshToken_shouldReturnUUID() {
+        var token = jwtService.generateRefreshToken();
+        assertThat(token).isNotBlank();
+        assertThat(token).matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+    }
+
+    @Test
+    void getRefreshTokenExpirationMs_shouldReturnConfiguredValue() {
+        assertThat(jwtService.getRefreshTokenExpirationMs()).isEqualTo(604800000);
     }
 
     private User createUser(Long id, String email, Role role) {
