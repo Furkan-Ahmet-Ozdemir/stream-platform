@@ -10,6 +10,7 @@ type Movie struct {
 	ReleaseYear int32     `json:"release_year"`
 	Status      string    `json:"status"` // pending, processing, ready, failed
 	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 type Quality struct {

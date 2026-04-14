@@ -10,6 +10,8 @@ service MovieService {
   rpc ListMovies (ListMoviesRequest) returns (ListMoviesResponse);
   rpc UploadVideo (stream UploadVideoRequest) returns (UploadVideoResponse);
   rpc GetStreamURL (GetStreamURLRequest) returns (GetStreamURLResponse);
+  rpc UploadSubtitle (stream UploadSubtitleRequest) returns (UploadSubtitleResponse);
+  rpc GetThumbnails (GetThumbnailsRequest) returns (GetThumbnailsResponse);
 }
 
 message CreateMovieRequest {
@@ -52,6 +54,7 @@ message GetStreamURLRequest {
 message GetStreamURLResponse {
   string master_playlist_url = 1;
   repeated string qualities = 2;
+  repeated string subtitles = 3;
 }
 
 message MovieResponse {
@@ -66,4 +69,30 @@ message MovieResponse {
 message ListMoviesResponse {
   repeated MovieResponse movies = 1;
   int32 total = 2;
+}
+
+message UploadSubtitleRequest {
+  oneof data {
+    SubtitleMetadata metadata = 1;
+    bytes chunk = 2;
+  }
+}
+
+message SubtitleMetadata {
+  string movie_id = 1;
+  string language = 2;
+}
+
+message UploadSubtitleResponse {
+  string movie_id = 1;
+  string language = 2;
+  string message = 3;
+}
+
+message GetThumbnailsRequest {
+  string movie_id = 1;
+}
+
+message GetThumbnailsResponse {
+  repeated string thumbnail_urls = 1;
 }

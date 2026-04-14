@@ -13,13 +13,33 @@ import (
 	"github.com/opcd/movie-service/internal/repository"
 )
 
+type MovieDTO struct {
+	ID          string
+	Title       string
+	Description string
+	Genre       string
+	ReleaseYear int32
+	Status      string
+}
+
+func toDTO(m *model.Movie) *MovieDTO {
+	return &MovieDTO{
+		ID:          m.ID,
+		Title:       m.Title,
+		Description: m.Description,
+		Genre:       m.Genre,
+		ReleaseYear: m.ReleaseYear,
+		Status:      m.Status,
+	}
+}
+
 type MovieService struct {
-	movieRepo  *repository.MovieRepository
+	movieRepo  repository.MovieStore
 	minioRepo  *repository.MinioRepository
 	transcoder *Transcoder
 }
 
-func NewMovieService(movieRepo *repository.MovieRepository, minioRepo *repository.MinioRepository, transcoder *Transcoder) *MovieService {
+func NewMovieService(movieRepo repository.MovieStore, minioRepo *repository.MinioRepository, transcoder *Transcoder) *MovieService {
 	return &MovieService{
 		movieRepo:  movieRepo,
 		minioRepo:  minioRepo,
@@ -27,7 +47,7 @@ func NewMovieService(movieRepo *repository.MovieRepository, minioRepo *repositor
 	}
 }
 
-func (s *MovieService) CreateMovie(title, description, genre string, releaseYear int32) *model.Movie {
+func (s *MovieService) CreateMovie(title, description, genre string, releaseYear int32) *MovieDTO {
 	movie := &model.Movie{
 		ID:          uuid.NewString(),
 		Title:       title,
@@ -37,7 +57,7 @@ func (s *MovieService) CreateMovie(title, description, genre string, releaseYear
 		Status:      "pending",
 	}
 	s.movieRepo.Save(movie)
-	return movie
+	return toDTO(movie)
 }
 
 func (s *MovieService) UploadAndTranscode(movieID string, videoData io.Reader) error {
@@ -65,16 +85,21 @@ func (s *MovieService) UploadAndTranscode(movieID string, videoData io.Reader) e
 	return nil
 }
 
-func (s *MovieService) GetMovie(id string) (*model.Movie, error) {
+func (s *MovieService) GetMovie(id string) (*MovieDTO, error) {
 	movie, ok := s.movieRepo.FindByID(id)
 	if !ok {
 		return nil, fmt.Errorf("movie %s not found", id)
 	}
-	return movie, nil
+	return toDTO(movie), nil
 }
 
-func (s *MovieService) ListMovies(page, size int) ([]*model.Movie, int) {
-	return s.movieRepo.FindAll(page, size)
+func (s *MovieService) ListMovies(page, size int) ([]*MovieDTO, int) {
+	movies, total := s.movieRepo.FindAll(page, size)
+	dtos := make([]*MovieDTO, len(movies))
+	for i, m := range movies {
+		dtos[i] = toDTO(m)
+	}
+	return dtos, total
 }
 
 func (s *MovieService) GetMasterPlaylistURL(ctx context.Context, movieID string) (string, error) {
@@ -112,7 +137,7 @@ func (s *MovieService) GetAvailableQualities(ctx context.Context, movieID string
 
 	var qualities []string
 	for q := range qualitySet {
-		if q != "master.m3u8" {
+		if q != "master.m3u8" && q != "thumbnails" && q != "subtitles" {
 			qualities = append(qualities, q)
 		}
 	}

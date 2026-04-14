@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"time"
 
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -59,7 +60,11 @@ func (r *MinioRepository) GetObject(ctx context.Context, objectName string) (io.
 }
 
 func (r *MinioRepository) GetPresignedURL(ctx context.Context, objectName string) (string, error) {
-	url, err := r.client.PresignedGetObject(ctx, r.bucket, objectName, 24*60*60*1e9, nil)
+	return r.GetPresignedURLWithExpiry(ctx, objectName, 24*60*60)
+}
+
+func (r *MinioRepository) GetPresignedURLWithExpiry(ctx context.Context, objectName string, expirySec int) (string, error) {
+	url, err := r.client.PresignedGetObject(ctx, r.bucket, objectName, time.Duration(expirySec)*time.Second, nil)
 	if err != nil {
 		return "", err
 	}
