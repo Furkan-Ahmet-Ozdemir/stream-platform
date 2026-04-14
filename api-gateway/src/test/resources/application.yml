@@ -1,0 +1,15 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: api-gateway-test
+
+jwt:
+  secret: test-secret-key-that-is-at-least-256-bits-long-for-hmac-sha-testing
+
+services:
+  user-service-url: http://localhost:9999
+  catalog-service-url: http://localhost:9997
+  movie-service-host: localhost
+  movie-service-port: 9998
