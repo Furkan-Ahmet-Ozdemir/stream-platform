@@ -4,18 +4,16 @@ server:
 spring:
   application:
     name: user-service
-
-jwt:
-  secret: ${JWT_SECRET:my-super-secret-key-that-is-at-least-256-bits-long-for-hmac-sha}
-  access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
-  refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
-
-spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+jwt:
+  secret: ${JWT_SECRET:my-super-secret-key-that-is-at-least-256-bits-long-for-hmac-sha}
+  access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
+  refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
 
 management:
   endpoints:

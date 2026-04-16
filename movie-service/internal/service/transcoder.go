@@ -249,13 +249,6 @@ func (t *Transcoder) generateThumbnails(movieID, inputPath, tmpDir string) {
 }
 
 func (t *Transcoder) getVideoDuration(inputPath string) int {
-	cmd := exec.Command(t.cfg.FFmpegPath,
-		"-i", inputPath,
-		"-v", "quiet",
-		"-show_entries", "format=duration",
-		"-of", "default=noprint_wrappers=1:nokey=1",
-	)
-	// Use ffprobe if available, fallback to parsing ffmpeg output
 	probeCmd := exec.Command("ffprobe",
 		"-v", "quiet",
 		"-show_entries", "format=duration",

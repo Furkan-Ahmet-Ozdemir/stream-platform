@@ -42,7 +42,7 @@ services:
     ports:
       - "8081:8081"
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: prod,docker
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: userdb
@@ -65,7 +65,7 @@ services:
     ports:
       - "8082:8082"
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: prod,docker
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: catalogdb
