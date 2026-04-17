@@ -13,3 +13,7 @@ services:
   catalog-service-url: http://localhost:9997
   movie-service-host: localhost
   movie-service-port: 9998
+
+management:
+  tracing:
+    enabled: false

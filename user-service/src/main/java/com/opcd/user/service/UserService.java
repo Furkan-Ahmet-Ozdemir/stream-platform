@@ -8,6 +8,7 @@ import com.opcd.user.entity.Role;
 import com.opcd.user.entity.User;
 import com.opcd.user.repository.RefreshTokenRepository;
 import com.opcd.user.repository.UserRepository;
+import io.micrometer.core.instrument.Counter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.opcd.user.event.EventPublisher;
@@ -35,16 +36,23 @@ public class UserService {
     private final JwtService jwtService;
     private final AuditService auditService;
     private final EventPublisher eventPublisher;
+    private final Counter userRegistrationsCounter;
+    private final Counter userLoginsCounter;
+    private final Counter failedLoginsCounter;
 
     public UserService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
                        PasswordEncoder passwordEncoder, JwtService jwtService, AuditService auditService,
-                       EventPublisher eventPublisher) {
+                       EventPublisher eventPublisher, Counter userRegistrationsCounter,
+                       Counter userLoginsCounter, Counter failedLoginsCounter) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.auditService = auditService;
         this.eventPublisher = eventPublisher;
+        this.userRegistrationsCounter = userRegistrationsCounter;
+        this.userLoginsCounter = userLoginsCounter;
+        this.failedLoginsCounter = failedLoginsCounter;
     }
 
     @Transactional
@@ -70,6 +78,7 @@ public class UserService {
         log.info("User registered successfully: {}", user.getEmail());
 
         eventPublisher.publishUserRegistered(user.getId(), user.getEmail());
+        userRegistrationsCounter.increment();
 
         return createAuthResponse(user);
     }
@@ -91,6 +100,7 @@ public class UserService {
 
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
             handleFailedLogin(user);
+            failedLoginsCounter.increment();
             throw new IllegalArgumentException("Invalid credentials");
         }
 
@@ -103,6 +113,7 @@ public class UserService {
         log.info("User logged in: {}", user.getEmail());
 
         eventPublisher.publishUserLogin(user.getId(), user.getEmail());
+        userLoginsCounter.increment();
 
         return createAuthResponse(user);
     }

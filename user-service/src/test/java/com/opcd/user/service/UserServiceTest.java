@@ -11,6 +11,7 @@ import com.opcd.user.entity.User;
 import com.opcd.user.event.EventPublisher;
 import com.opcd.user.repository.RefreshTokenRepository;
 import com.opcd.user.repository.UserRepository;
+import io.micrometer.core.instrument.Counter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,13 +37,17 @@ class UserServiceTest {
     @Mock private JwtService jwtService;
     @Mock private AuditService auditService;
     @Mock private EventPublisher eventPublisher;
+    @Mock private Counter userRegistrationsCounter;
+    @Mock private Counter userLoginsCounter;
+    @Mock private Counter failedLoginsCounter;
 
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         userService = new UserService(userRepository, refreshTokenRepository,
-                passwordEncoder, jwtService, auditService, eventPublisher);
+                passwordEncoder, jwtService, auditService, eventPublisher,
+                userRegistrationsCounter, userLoginsCounter, failedLoginsCounter);
     }
 
     // Register
