@@ -50,7 +50,9 @@ A microservices-based video streaming platform.
 - **Object Storage:** MinIO (S3-compatible)
 - **Video Processing:** FFmpeg (360p, 480p, 720p, 1080p, 4K), parallel transcoding
 - **Messaging:** Apache Kafka (event-driven architecture)
+- **Search:** Elasticsearch 8.13.4 (full-text, autocomplete, faceted search)
 - **Caching:** Redis 7
+- **Observability:** Prometheus + Grafana (metrics), Jaeger (distributed tracing), Micrometer + OpenTelemetry
 - **Containerization:** Docker, Docker Compose
 
 ## Prerequisites
@@ -75,9 +77,13 @@ This starts all services:
 - User Service: http://localhost:8081
 - Catalog Service: http://localhost:8082
 - Movie Service (gRPC): localhost:50051
+- Elasticsearch: http://localhost:9200
 - MinIO Console: http://localhost:9001 (minioadmin/minioadmin)
 - Kafka: localhost:9092
 - Redis: localhost:6379
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3000 (admin/admin)
+- Jaeger UI: http://localhost:16686
 
 ### Local Development
 
@@ -158,6 +164,14 @@ All REST endpoints are accessible through the API Gateway at port 8080.
 | POST | `/api/users/me/watchlist/{movieId}` | Add to watchlist | JWT |
 | DELETE | `/api/users/me/watchlist/{movieId}` | Remove from watchlist | JWT |
 
+### Search (`/api/search`)
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| GET | `/api/search?q=&genre=&yearFrom=&yearTo=&minRating=&page=&size=` | Full-text search with filters | None |
+| GET | `/api/search/autocomplete?q=` | Title autocomplete (max 10 results) | None |
+| POST | `/api/search/reindex` | Reindex all movies to Elasticsearch | ADMIN |
+
 ### Movie Service (gRPC :50051)
 
 | RPC | Description | Auth |
@@ -195,8 +209,11 @@ curl http://localhost:8080/api/users/me \
 # List movies
 curl http://localhost:8080/api/movies?page=0&size=20
 
-# Search movies
-curl http://localhost:8080/api/movies/search?q=inception
+# Search movies (Elasticsearch)
+curl "http://localhost:8080/api/search?q=inception&genre=Sci-Fi&minRating=7.0"
+
+# Autocomplete
+curl "http://localhost:8080/api/search/autocomplete?q=bat"
 
 # Health check
 curl http://localhost:8080/api/health
@@ -226,7 +243,7 @@ stream-platform/
 │       └── service/            # AuditService
 ├── user-service/               # User & auth service
 │   └── src/main/java/com/opcd/user/
-│       ├── config/             # Security, JWT filter, properties
+│       ├── config/             # Security, JWT filter, properties, Metrics
 │       ├── controller/         # Auth, User REST controllers
 │       ├── dto/                # Request/Response DTOs (with validation)
 │       ├── entity/             # User, Role, RefreshToken
@@ -235,12 +252,13 @@ stream-platform/
 │       └── service/            # UserService, JwtService
 ├── catalog-service/            # Movie catalog service
 │   └── src/main/java/com/opcd/catalog/
-│       ├── config/             # Security, JWT filter, JPA config
-│       ├── controller/         # Movie, Category, Rating, UserContent controllers
+│       ├── config/             # Security, JWT filter, JPA config, Metrics
+│       ├── controller/         # Movie, Category, Rating, UserContent, Search controllers
 │       ├── dto/                # Request/Response DTOs
 │       ├── entity/             # Movie, Category, Rating, WatchHistory, Watchlist
 │       ├── event/              # Kafka producer + consumer
 │       ├── repository/         # JPA repositories
+│       ├── search/             # Elasticsearch: MovieDocument, SearchService, SearchRepository
 │       └── service/            # MovieService, CategoryService, RatingService, etc.
 ├── api-gateway/                # API Gateway
 │   └── src/main/java/com/opcd/gateway/
@@ -255,11 +273,16 @@ stream-platform/
 │   │   ├── handler/            # gRPC handler
 │   │   ├── model/              # Movie model, quality presets
 │   │   ├── repository/         # MinIO, PostgreSQL, in-memory repos
-│   │   └── service/            # MovieService, Transcoder, SubtitleService
+│   │   ├── service/            # MovieService, Transcoder, SubtitleService
+│   │   └── telemetry/          # OpenTelemetry tracing + Prometheus metrics
 │   ├── proto/                  # Protobuf definitions
 │   └── Makefile                # Proto generation, build
+├── monitoring/                 # Observability configuration
+│   ├── prometheus.yml          # Prometheus scrape config
+│   └── grafana/                # Grafana provisioning + dashboards
 ├── docker-compose.yml          # Full stack orchestration
 ├── init-db.sql                 # Database initialization
+├── OPERATIONS.md               # Operations & troubleshooting guide
 ├── ROADMAP.md                  # System design & development roadmap
 └── pom.xml                     # Parent POM
 ```
@@ -292,6 +315,30 @@ cd movie-service && go test ./...
 | User Service | 8081 | - |
 | Catalog Service | 8082 | - |
 | Movie Service (gRPC) | 50051 | - |
+| Elasticsearch | 9200 | - |
+| Prometheus | 9090 | - |
+| Grafana | 3000 | admin/admin |
+| Jaeger UI | 16686 | - |
+
+## Observability
+
+### Metrics (Prometheus + Grafana)
+- All services expose `/actuator/prometheus` endpoint
+- Custom business metrics: `user.registrations.total`, `user.logins.total`, `movie.creations.total`, `search.queries.total`
+- Movie service exposes Go Prometheus metrics: `video_uploads_total`, `transcoding_duration_seconds`, `active_streams_total`
+- Grafana dashboard available at http://localhost:3000 with pre-configured datasources
+
+### Distributed Tracing (Jaeger)
+- OpenTelemetry instrumentation across all services (Micrometer bridge for Java, OTel SDK for Go)
+- Traces exported via OTLP to Jaeger
+- Jaeger UI at http://localhost:16686
+
+### Elasticsearch Search
+- Full-text search with multi-field matching (title^3, description, director, cast)
+- Faceted filtering by genre, release year range, minimum rating
+- Title autocomplete with prefix queries
+- Automatic re-indexing via Kafka consumer on `movie.created` / `movie.updated` events
+- Manual reindex endpoint for admins: `POST /api/search/reindex`
 
 ## Security Features
 
