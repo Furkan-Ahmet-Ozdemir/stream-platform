@@ -6,6 +6,7 @@ import com.opcd.catalog.entity.MovieStatus;
 import com.opcd.catalog.event.EventPublisher;
 import com.opcd.catalog.repository.CategoryRepository;
 import com.opcd.catalog.repository.MovieRepository;
+import com.opcd.catalog.search.SearchService;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +19,14 @@ public class MovieService {
     private final MovieRepository movieRepository;
     private final CategoryRepository categoryRepository;
     private final EventPublisher eventPublisher;
+    private final SearchService searchService;
 
     public MovieService(MovieRepository movieRepository, CategoryRepository categoryRepository,
-                        EventPublisher eventPublisher) {
+                        EventPublisher eventPublisher, SearchService searchService) {
         this.movieRepository = movieRepository;
         this.categoryRepository = categoryRepository;
         this.eventPublisher = eventPublisher;
+        this.searchService = searchService;
     }
 
     @Transactional
@@ -43,6 +46,7 @@ public class MovieService {
 
         var saved = movieRepository.save(movie);
         eventPublisher.publishMovieCreated(saved.getId(), saved.getTitle());
+        searchService.index(saved);
         return MovieResponse.from(saved);
     }
 
@@ -77,6 +81,7 @@ public class MovieService {
 
         var saved = movieRepository.save(movie);
         eventPublisher.publishMovieUpdated(saved.getId(), saved.getTitle());
+        searchService.index(saved);
         return MovieResponse.from(saved);
     }
 
@@ -86,6 +91,7 @@ public class MovieService {
             throw new IllegalArgumentException("Movie not found");
         }
         movieRepository.deleteById(id);
+        searchService.delete(id);
     }
 
     public PageResponse<MovieResponse> searchMovies(String query, Pageable pageable) {

@@ -50,6 +50,7 @@ services:
       DB_PASSWORD: postgres
       JWT_SECRET: my-super-secret-key-that-is-at-least-256-bits-long-for-hmac-sha
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     depends_on:
       postgres:
         condition: service_healthy
@@ -73,12 +74,33 @@ services:
       DB_PASSWORD: postgres
       JWT_SECRET: my-super-secret-key-that-is-at-least-256-bits-long-for-hmac-sha
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     depends_on:
       postgres:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
     restart: unless-stopped
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    container_name: stream-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
 
   api-gateway:
     build:
@@ -94,6 +116,7 @@ services:
       MOVIE_SERVICE_HOST: movie-service
       MOVIE_SERVICE_PORT: 50051
       JWT_SECRET: my-super-secret-key-that-is-at-least-256-bits-long-for-hmac-sha
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     depends_on:
       - user-service
       - catalog-service
@@ -120,6 +143,8 @@ services:
       DB_NAME: moviedb
       USE_POSTGRES: "true"
       JWT_SECRET: my-super-secret-key-that-is-at-least-256-bits-long-for-hmac-sha
+      OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4318
+      METRICS_PORT: "9090"
     depends_on:
       postgres:
         condition: service_healthy
@@ -178,9 +203,60 @@ services:
       timeout: 5s
       retries: 5
 
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: stream-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  grafana:
+    image: grafana/grafana:10.4.1
+    container_name: stream-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      prometheus:
+        condition: service_healthy
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.56
+    container_name: stream-jaeger
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:16686/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   postgres-data:
   minio-data:
   zookeeper-data:
   kafka-data:
   redis-data:
+  elasticsearch-data:
+  prometheus-data:
+  grafana-data:

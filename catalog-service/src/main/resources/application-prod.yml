@@ -1,4 +1,6 @@
 spring:
+  elasticsearch:
+    uris: ${ELASTICSEARCH_URL:http://localhost:9200}
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:catalogdb}
     driver-class-name: org.postgresql.Driver
